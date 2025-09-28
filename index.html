@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hub de Ideias SaaS - Inspiração Ceará</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Sertão Moderno -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF8;
+            color: #3D352E;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 50vh;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-button.active {
+            border-bottom-color: #D97706; /* amber-600 */
+            color: #D97706;
+        }
+        .idea-card.highlight {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(217, 119, 6, 0.5);
+        }
+        .ease-bar-fill {
+            transition: width 0.5s ease-in-out;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 0.5rem;
+            width: 90%;
+            max-width: 800px;
+            animation: slideIn 0.3s ease-out;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-amber-800">Hub de Ideias SaaS</h1>
+            <p class="mt-2 text-lg text-gray-600">Conceitos criativos e fáceis de vender, inspirados no ecossistema de startups do Ceará.</p>
+        </header>
+
+        <main>
+            <section id="opportunity-matrix" class="mb-12">
+                <h2 class="text-2xl font-bold text-center mb-2">Matriz de Oportunidades</h2>
+                <p class="text-center text-gray-600 mb-6 max-w-3xl mx-auto">
+                    Esta matriz visualiza cada ideia de SaaS com base em seu potencial de mercado e na facilidade de sua implementação técnica e comercial. Use-a para identificar rapidamente as oportunidades mais estratégicas. Clique em um ponto para ver os detalhes da ideia correspondente.
+                </p>
+                <div class="bg-white rounded-lg shadow-lg p-4">
+                    <div class="chart-container">
+                        <canvas id="opportunityChart"></canvas>
+                    </div>
+                </div>
+            </section>
+            
+            <section id="ideas-showcase">
+                <h2 class="text-2xl font-bold text-center mb-6">Explore as Ideias</h2>
+                <p class="text-center text-gray-600 mb-8 max-w-3xl mx-auto">
+                    Navegue pelas categorias para encontrar a próxima grande ideia de negócio. Cada card detalha o problema, a solução, a inspiração local e o potencial de venda. Use o botão ✨ para obter uma análise estratégica detalhada.
+                </p>
+                <div class="border-b border-gray-200 mb-8">
+                    <nav class="-mb-px flex flex-wrap justify-center space-x-2 md:space-x-4" aria-label="Tabs">
+                        <button data-category="all" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium active">Todos</button>
+                        <button data-category="gestao" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Gestão & Eficiência</button>
+                        <button data-category="educacao" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Educação & RH</button>
+                        <button data-category="economia" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Economia Criativa</button>
+                        <button data-category="saude" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Saúde & Bem-Estar</button>
+                        <button data-category="logistica" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Logística</button>
+                        <button data-category="vendas" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Vendas</button>
+                        <button data-category="pagamentos" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Pagamentos</button>
+                        <button data-category="social" class="nav-button whitespace-nowrap py-4 px-1 text-base font-medium">Social & ESG</button>
+                    </nav>
+                </div>
+                
+                <div id="ideas-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal para Análise Estratégica -->
+    <div id="analysis-modal" class="modal">
+        <div class="modal-content bg-white shadow-2xl p-6 md:p-8">
+            <div class="flex justify-between items-start border-b pb-4 mb-4">
+                <h3 id="modal-title" class="text-2xl font-bold text-amber-700">Análise Estratégica</h3>
+                <button onclick="document.getElementById('analysis-modal').style.display = 'none'" class="text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
+            </div>
+            <div id="modal-loading" class="text-center py-10" style="display:none;">
+                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-amber-500 mx-auto mb-4"></div>
+                <p class="text-amber-700 font-medium">Gerando análise com IA...</p>
+            </div>
+            <div id="modal-content-data">
+                <h4 class="font-semibold text-lg text-gray-700 mb-3">Detalhes do Business Canvas</h4>
+                <div id="analysis-details" class="space-y-4">
+                    <!-- O conteúdo gerado pela IA será injetado aqui -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variável de ambiente (deve ser deixada vazia para ser preenchida pelo runtime)
+        const apiKey = ""; 
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        const saasIdeas = [
+            // IDEIAS EXISTENTES
+            {
+                id: 'condolink',
+                name: 'CondoLink',
+                category: 'gestao',
+                pitch: 'Plataforma "tudo-em-um" para gestão de condomínios residenciais.',
+                problem: 'Síndicos e administradoras lidam com comunicação ineficiente (grupos de WhatsApp), finanças descentralizadas e dificuldade na reserva de áreas comuns.',
+                solution: 'Um portal centralizado com mural de avisos, sistema de votação online, gestão financeira transparente, e agendamento automatizado de salão de festas e churrasqueira.',
+                inspiration: 'VisionWare Soluções (otimização de processos).',
+                salesEase: 9,
+                marketPotential: 8,
+            },
+            {
+                id: 'jurix',
+                name: 'Jurix IA',
+                category: 'gestao',
+                pitch: 'Análise inteligente de documentos para pequenos escritórios de advocacia.',
+                problem: 'Advogados gastam horas analisando contratos e processos em busca de cláusulas específicas, prazos e informações relevantes, um trabalho repetitivo e sujeito a erros.',
+                solution: 'Uma ferramenta que utiliza IA para "ler" documentos jurídicos, identificar e sumarizar pontos-chave, alertar sobre prazos e encontrar jurisprudência relevante em segundos.',
+                inspiration: 'YouleX (legal tech).',
+                salesEase: 6,
+                marketPotential: 9,
+            },
+            {
+                id: 'conectavagas',
+                name: 'Conecta Vagas',
+                category: 'educacao',
+                pitch: 'Plataforma hiperlocal de empregos para o pequeno varejo.',
+                problem: 'Pequenos comerciantes (lojas de bairro, restaurantes) têm dificuldade em encontrar e contratar mão de obra local, recorrendo a cartazes na porta ou indicações.',
+                solution: 'Um app que conecta candidatos a vagas de emprego em um raio de poucos quilômetros, focado em funções operacionais e com um processo de candidatura simplificado via chat.',
+                inspiration: 'Zents (foco no capital humano).',
+                salesEase: 8,
+                marketPotential: 7,
+            },
+            {
+                id: 'capacitaexpress',
+                name: 'Capacita Express',
+                category: 'educacao',
+                pitch: 'Microtreinamentos via celular para equipes de vendas e atendimento.',
+                problem: 'O varejo tem alta rotatividade e dificuldade em manter equipes constantemente treinadas sobre produtos, promoções e técnicas de atendimento ao cliente.',
+                solution: 'Plataforma com trilhas de conhecimento em pílulas (vídeos de 1 a 3 minutos), quizzes e gamificação para treinar funcionários de forma rápida e contínua pelo próprio celular.',
+                inspiration: 'Edumep (soluções para educação).',
+                salesEase: 7,
+                marketPotential: 8,
+            },
+            {
+                id: 'roteiroceara',
+                name: 'Roteiro Ceará',
+                category: 'economia',
+                pitch: 'Construtor de roteiros turísticos personalizados com negócios locais.',
+                problem: 'Turistas que visitam o Ceará querem experiências autênticas, mas acabam seguindo roteiros padronizados, perdendo a chance de conhecer pequenos negócios e passeios únicos.',
+                solution: 'Uma plataforma onde o turista monta seu roteiro (praias, serra, sertão) e o sistema sugere restaurantes, artesãos, guias e experiências locais ao longo do trajeto, permitindo agendamento direto.',
+                inspiration: 'Mov Maker (economia criativa).',
+                salesEase: 7,
+                marketPotential: 9,
+            },
+            {
+                id: 'feiradigital',
+                name: 'Feira Digital',
+                category: 'economia',
+                pitch: 'Gestor de vendas e logística para artesãos e produtores locais.',
+                problem: 'Artesãos são ótimos em produzir, mas sofrem com a gestão de vendas online, controle de estoque e, principalmente, com a complexidade e custo da logística de entrega.',
+                solution: 'SaaS que integra vendas (Instagram, WhatsApp) a um controle de estoque simples e se conecta com serviços de entrega local (motoboys) para automatizar a logística na cidade.',
+                inspiration: 'Nexcode (soluções de software sob medida).',
+                salesEase: 8,
+                marketPotential: 6,
+            },
+            {
+                id: 'nutriplano',
+                name: 'Nutri Plano',
+                category: 'saude',
+                pitch: 'Software de gestão de pacientes e planos alimentares para nutricionistas.',
+                problem: 'Nutricionistas usam múltiplas ferramentas (planilhas, WhatsApp, documentos de texto) para criar planos, acompanhar pacientes e agendar consultas, perdendo tempo e profissionalismo.',
+                solution: 'Plataforma integrada onde o profissional realiza a avaliação do paciente, monta o plano alimentar a partir de uma base de dados de alimentos e acompanha o progresso via app do paciente.',
+                inspiration: 'Zero2Fit (tecnologia para bem-estar).',
+                salesEase: 9,
+                marketPotential: 8,
+            },
+            {
+                id: 'meutreinopersonal',
+                name: 'MeuTreino Personal',
+                category: 'saude',
+                pitch: 'Plataforma para personal trainers gerenciarem alunos e treinos.',
+                problem: 'Personal trainers têm dificuldade em escalar seu negócio, gerenciar pagamentos, agendamentos e entregar fichas de treino personalizadas de forma eficiente para múltiplos alunos.',
+                solution: 'Um app onde o personal monta treinos a partir de uma biblioteca de exercícios, acompanha a evolução dos alunos, gerencia mensalidades e sua agenda, otimizando o tempo.',
+                inspiration: 'Zero2Fit (foco em fitness).',
+                salesEase: 8,
+                marketPotential: 7,
+            },
+            // NOVAS IDEIAS
+            {
+                id: 'rotaotimizada',
+                name: 'Rota Otimizada',
+                category: 'logistica',
+                pitch: 'Otimização de rotas com IA para pequenos transportadores e freteiros.',
+                problem: 'Motoristas autônomos e pequenos frotistas têm dificuldade em otimizar rotas de múltiplas paradas e prever custos de forma eficiente, perdendo margem de lucro.',
+                solution: 'App que calcula a rota mais econômica (considerando combustível e pedágios) e rápida para entregas complexas no Nordeste, integrando agendamento e rastreamento.',
+                inspiration: 'Simbora / Stocker Fulfillment (LogTechs locais).',
+                salesEase: 8,
+                marketPotential: 8,
+            },
+            {
+                id: 'zapcatalogo',
+                name: 'ZapCatálogo',
+                category: 'vendas',
+                pitch: 'Catálogo e Chatbot para gestão de pedidos via WhatsApp para microempreendedores.',
+                problem: 'Microempreendedores (artesanato, bolos, marmitas) dependem do WhatsApp, mas a gestão de pedidos, catálogo e respostas a perguntas frequentes é manual e desorganizada.',
+                solution: 'Plataforma *no-code* que gera um catálogo visual linkado ao WhatsApp e automatiza respostas básicas sobre preço/disponibilidade, registrando pedidos numa interface simples.',
+                inspiration: 'TALLOS (Conversational Commerce).',
+                salesEase: 9,
+                marketPotential: 7,
+            },
+            {
+                id: 'contaverde',
+                name: 'Conta Verde',
+                category: 'pagamentos',
+                pitch: 'Conta digital e microcrédito para o setor agrícola e cooperativas de impacto.',
+                problem: 'Produtores rurais e cooperativas de reciclagem/artesanato têm acesso limitado a serviços financeiros e dificuldade em receber pagamentos de forma transparente e rápida.',
+                solution: 'Fintech/SaaS que oferece conta digital simplificada, microcrédito rápido para insumos e um sistema de pagamento via QR Code ou Pix focado em cooperativas e negócios de impacto.',
+                inspiration: 'FortesPay / SomaPay (Fintechs).',
+                salesEase: 6,
+                marketPotential: 9,
+            },
+            {
+                id: 'voluntarice',
+                name: 'Voluntari.ce',
+                category: 'social',
+                pitch: 'Plataforma de gestão de voluntariado e métricas ESG para empresas.',
+                problem: 'Empresas com programas ESG (Governança Ambiental, Social e Corporativa) lutam para medir e gerir de forma eficiente as horas de voluntariado e os resultados das suas ações sociais.',
+                solution: 'Um dashboard B2B que conecta a empresa a ONGs locais, rastreia as horas de voluntariado dos funcionários, emite relatórios de impacto social detalhados e ajuda a cumprir metas ESG.',
+                inspiration: 'Ohana Enactus / Impacta Ceará (Negócios de Impacto).',
+                salesEase: 7,
+                marketPotential: 8,
+            }
+        ];
+
+        
+        const exponentialBackoffFetch = async (url, options, maxRetries = 5) => {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status !== 429 && response.status < 500) {
+                        return response;
+                    }
+                } catch (error) {
+                    if (i === maxRetries - 1) throw error;
+                }
+                const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
+            throw new Error('API request failed after multiple retries.');
+        };
+
+        const generateBusinessCanvas = async (idea) => {
+            const modal = document.getElementById('analysis-modal');
+            const loading = document.getElementById('modal-loading');
+            const contentData = document.getElementById('modal-content-data');
+            const modalTitle = document.getElementById('modal-title');
+            
+            modalTitle.textContent = `Análise Estratégica: ${idea.name}`;
+            loading.style.display = 'block';
+            contentData.style.display = 'none';
+            modal.style.display = 'block';
+            
+            const systemPrompt = "És um analista de negócios e estrategista de SaaS. A tua tarefa é preencher os blocos principais de um Business Model Canvas (Proposta de Valor, Segmentos de Clientes, Canais, Fontes de Receita e Estrutura de Custos) para uma startup de software. Usa a informação fornecida sobre o problema e a solução. A resposta deve ser concisa e focada em Portugal/Brasil.";
+            const userQuery = `Analisa a ideia de SaaS. Nome: ${idea.name}. Problema: ${idea.problem}. Solução: ${idea.solution}.`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "propostaValor": { "type": "STRING", "description": "Resumo da Proposta de Valor única." },
+                            "segmentosClientes": { "type": "STRING", "description": "Descrição dos segmentos de clientes principais." },
+                            "canais": { "type": "STRING", "description": "Canais chave para comunicação e distribuição." },
+                            "fontesReceita": { "type": "ARRAY", "items": { "type": "STRING" }, "description": "Lista de principais fluxos de receita (ex: subscrição, freemium)." },
+                            "estruturaCustos": { "type": "ARRAY", "items": { "type": "STRING" }, "description": "Lista dos custos operacionais e de desenvolvimento mais críticos." }
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await exponentialBackoffFetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                if (jsonText) {
+                    const analysisData = JSON.parse(jsonText);
+                    showAnalysisModal(analysisData);
+                } else {
+                    showAnalysisError("Erro ao processar a resposta da IA. Tente novamente.");
+                }
+
+            } catch (error) {
+                console.error("Erro na chamada da API Gemini:", error);
+                showAnalysisError("Não foi possível conectar-se ao serviço de IA. Verifique a consola para detalhes.");
+            } finally {
+                loading.style.display = 'none';
+                contentData.style.display = 'block';
+            }
+        };
+
+        const showAnalysisError = (message) => {
+            const details = document.getElementById('analysis-details');
+            details.innerHTML = `<p class="text-red-600 font-semibold">${message}</p>`;
+        };
+
+        const showAnalysisModal = (data) => {
+            const details = document.getElementById('analysis-details');
+            
+            const fields = [
+                { title: "Proposta de Valor", key: "propostaValor" },
+                { title: "Segmentos de Clientes", key: "segmentosClientes" },
+                { title: "Canais de Distribuição", key: "canais" },
+                { title: "Fontes de Receita", key: "fontesReceita", isList: true },
+                { title: "Estrutura de Custos", key: "estruturaCustos", isList: true }
+            ];
+
+            let htmlContent = '';
+            
+            fields.forEach(field => {
+                const value = data[field.key];
+                if (value) {
+                    htmlContent += `
+                        <div>
+                            <p class="font-bold text-amber-600">${field.title}:</p>
+                            ${field.isList ? 
+                                `<ul class="list-disc list-inside ml-4 text-gray-700">
+                                    ${value.map(item => `<li>${item}</li>`).join('')}
+                                </ul>` : 
+                                `<p class="text-gray-700">${value}</p>`
+                            }
+                        </div>
+                    `;
+                }
+            });
+
+            details.innerHTML = htmlContent || "<p class='text-gray-500'>A IA não forneceu dados estruturados completos. Tente novamente.</p>";
+        };
+
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const ideasGrid = document.getElementById('ideas-grid');
+            const navButtons = document.querySelectorAll('.nav-button');
+            const opportunityChartCanvas = document.getElementById('opportunityChart');
+            let opportunityChart;
+
+            const renderEaseBar = (ease) => {
+                const percentage = ease * 10;
+                let colorClass = 'bg-green-500';
+                if (percentage < 70) colorClass = 'bg-yellow-500';
+                if (percentage < 40) colorClass = 'bg-red-500';
+
+                return `
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div class="ease-bar-fill ${colorClass} h-2.5 rounded-full" style="width: ${percentage}%"></div>
+                    </div>
+                `;
+            };
+            
+            const renderCards = (filter = 'all') => {
+                ideasGrid.innerHTML = '';
+                const filteredIdeas = filter === 'all' 
+                    ? saasIdeas 
+                    : saasIdeas.filter(idea => idea.category === filter);
+
+                filteredIdeas.forEach(idea => {
+                    const card = document.createElement('div');
+                    card.className = 'idea-card bg-white rounded-lg shadow-md p-6 flex flex-col transition-transform duration-300';
+                    card.dataset.id = idea.id;
+                    
+                    const ideaCardHTML = `
+                        <h3 class="text-xl font-bold text-amber-700">${idea.name}</h3>
+                        <p class="text-sm text-gray-500 italic mb-4">${idea.pitch}</p>
+                        
+                        <div class="space-y-3 flex-grow">
+                            <div>
+                                <h4 class="font-semibold text-sm">🎯 O Problema</h4>
+                                <p class="text-gray-600 text-sm">${idea.problem}</p>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-sm">💡 A Solução</h4>
+                                <p class="text-gray-600 text-sm">${idea.solution}</p>
+                            </div>
+                             <div>
+                                <h4 class="font-semibold text-sm"> inspir.ce</h4>
+                                <p class="text-gray-600 text-sm">${idea.inspiration}</p>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 pt-4 border-t flex flex-col space-y-3">
+                            <div>
+                                <h4 class="font-semibold text-sm mb-2">Facilidade de Venda (${idea.salesEase}/10)</h4>
+                                ${renderEaseBar(idea.salesEase)}
+                            </div>
+                            <button class="generate-analysis-btn bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg transition duration-200 shadow-md text-sm" data-idea-id="${idea.id}">
+                                Gerar Análise Estratégica ✨
+                            </button>
+                        </div>
+                    `;
+                    card.innerHTML = ideaCardHTML;
+                    ideasGrid.appendChild(card);
+                });
+
+                document.querySelectorAll('.generate-analysis-btn').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const ideaId = e.target.dataset.ideaId;
+                        const idea = saasIdeas.find(i => i.id === ideaId);
+                        if (idea) {
+                            generateBusinessCanvas(idea);
+                        }
+                    });
+                });
+            };
+
+            const highlightCard = (id) => {
+                const currentHighlight = document.querySelector('.idea-card.highlight');
+                if(currentHighlight) {
+                    currentHighlight.classList.remove('highlight');
+                }
+
+                const cardToHighlight = document.querySelector(`.idea-card[data-id="${id}"]`);
+                if(cardToHighlight) {
+                    cardToHighlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    setTimeout(() => {
+                        cardToHighlight.classList.add('highlight');
+                    }, 300);
+                     setTimeout(() => {
+                        cardToHighlight.classList.remove('highlight');
+                    }, 2000);
+                }
+            }
+
+            const getCategoryColor = (category) => {
+                switch(category) {
+                    case 'gestao': return 'rgba(59, 130, 246, 0.7)'; // Blue
+                    case 'educacao': return 'rgba(239, 68, 68, 0.7)'; // Red
+                    case 'economia': return 'rgba(217, 119, 6, 0.7)'; // Amber/Orange
+                    case 'saude': return 'rgba(16, 185, 129, 0.7)'; // Green/Teal
+                    case 'logistica': return 'rgba(37, 99, 235, 0.7)'; // Darker Blue
+                    case 'vendas': return 'rgba(236, 72, 153, 0.7)'; // Pink
+                    case 'pagamentos': return 'rgba(124, 58, 237, 0.7)'; // Purple
+                    case 'social': return 'rgba(79, 70, 229, 0.7)'; // Indigo
+                    default: return 'rgba(107, 114, 128, 0.7)'; // Gray
+                }
+            }
+
+            const renderChart = () => {
+                const chartData = {
+                    datasets: [{
+                        label: 'Ideias de SaaS',
+                        data: saasIdeas.map(idea => ({
+                            x: idea.marketPotential,
+                            y: idea.salesEase,
+                            name: idea.name,
+                            id: idea.id
+                        })),
+                        backgroundColor: saasIdeas.map(idea => getCategoryColor(idea.category)),
+                        pointRadius: 8,
+                        pointHoverRadius: 12,
+                    }]
+                };
+
+                const chartConfig = {
+                    type: 'scatter',
+                    data: chartData,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        onClick: (event, elements) => {
+                           if (elements.length > 0) {
+                                const elementIndex = elements[0].index;
+                                const id = event.chart.data.datasets[0].data[elementIndex].id;
+                                highlightCard(id);
+                           }
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Potencial de Mercado →',
+                                    font: { size: 14 }
+                                },
+                                min: 5,
+                                max: 10
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Facilidade de Venda / Implementação →',
+                                    font: { size: 14 }
+                                },
+                                min: 5,
+                                max: 10
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.raw.name;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                };
+                
+                // Destroi o gráfico anterior se existir
+                if (opportunityChart) {
+                    opportunityChart.destroy();
+                }
+
+                opportunityChart = new Chart(opportunityChartCanvas, chartConfig);
+            };
+
+            navButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    navButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    const category = button.dataset.category;
+                    renderCards(category);
+                });
+            });
+
+            renderCards();
+            renderChart();
+            
+            // Close modal when clicking outside
+            window.onclick = function(event) {
+                const modal = document.getElementById('analysis-modal');
+                if (event.target == modal) {
+                    modal.style.display = "none";
+                }
+            }
+        });
+    </script>
+</body>
+</html>
